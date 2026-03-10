@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Geografia Italia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            min-height: 100vh;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .btn-green {
+            background-color: #22c55e;
+            transition: all 0.2s;
+        }
+        .btn-green:hover {
+            background-color: #16a34a;
+            transform: translateY(-2px);
+        }
+
+        .btn-red {
+            background-color: #ef4444;
+            transition: all 0.2s;
+        }
+        .btn-red:hover {
+            background-color: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            transition: width 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-md w-full">
+        <!-- Schermata Iniziale -->
+        <div id="start-screen" class="card rounded-3xl p-8 text-center">
+            <div class="mb-6 text-6xl">🇮🇹</div>
+            <h1 class="text-3xl font-extrabold text-gray-800 mb-4">Sfida Geografica</h1>
+            <p class="text-gray-600 mb-8">Metti alla prova la tua conoscenza dell'Italia con 5 domande Vero o Falso!</p>
+            <button onclick="startGame()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-blue-700 transition-all">
+                Inizia Quiz
+            </button>
+        </div>
+
+        <!-- Schermata Quiz -->
+        <div id="quiz-screen" class="hidden card rounded-3xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <span id="question-counter" class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Domanda 1 di 5</span>
+                <span id="score-display" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold">Punti: 0</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 h-2 rounded-full mb-8">
+                <div id="progress" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 20%"></div>
+            </div>
+
+            <div class="min-h-[120px] flex items-center justify-center mb-10">
+                <p id="question-text" class="text-xl font-semibold text-gray-800 text-center leading-relaxed">
+                    Caricamento domanda...
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="handleAnswer(true)" class="btn-green text-white font-bold py-5 rounded-2xl shadow-md text-lg">
+                    VERO
+                </button>
+                <button onclick="handleAnswer(false)" class="btn-red text-white font-bold py-5 rounded-2xl shadow-md text-lg">
+                    FALSO
+                </button>
+            </div>
+        </div>
+
+        <!-- Schermata Risultato Finale -->
+        <div id="result-screen" class="hidden card rounded-3xl p-8 text-center">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Quiz Completato!</h2>
+            <div id="final-emoji" class="text-6xl my-6">🏆</div>
+            <p id="final-score-text" class="text-4xl font-black text-blue-600 mb-4">0 / 5</p>
+            <p id="feedback-text" class="text-gray-600 mb-8 font-medium italic"></p>
+            
+            <button onclick="resetGame()" class="w-full bg-gray-800 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-black transition-all">
+                Riprova
+            </button>
+        </div>
+
+        <!-- Feedback Visivo Temporaneo -->
+        <div id="feedback-overlay" class="fixed inset-0 pointer-events-none flex items-center justify-center z-50 transition-opacity duration-300 opacity-0">
+            <div id="feedback-icon" class="text-9xl transform scale-50 transition-transform duration-300"></div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                text: "Il Monte Bianco è la cima più alta d'Italia (e d'Europa).",
+                answer: true,
+                feedback: "Esatto! Con i suoi 4.810 metri è il tetto d'Italia."
+            },
+            {
+                text: "Il fiume Po nasce dal Gran Sasso.",
+                answer: false,
+                feedback: "Falso! Il fiume Po nasce dal Monviso, nelle Alpi Cozie."
+            },
+            {
+                text: "La Sardegna è l'isola più estesa del Mar Mediterraneo.",
+                answer: false,
+                feedback: "Falso! La Sicilia è l'isola più grande del Mediterraneo."
+            },
+            {
+                text: "Il Lago di Garda è il lago più grande d'Italia.",
+                answer: true,
+                feedback: "Vero! Si trova tra Lombardia, Veneto e Trentino-Alto Adige."
+            },
+            {
+                text: "L'Italia confina direttamente con la Spagna.",
+                answer: false,
+                feedback: "Falso! Spagna e Italia sono separate dalla Francia."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = q.text;
+            document.getElementById('question-counter').innerText = `Domanda ${currentQuestion + 1} di ${questions.length}`;
+            document.getElementById('progress').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            document.getElementById('score-display').innerText = `Punti: ${score}`;
+        }
+
+        function handleAnswer(userChoice) {
+            const correctAnswer = questions[currentQuestion].answer;
+            const overlay = document.getElementById('feedback-overlay');
+            const icon = document.getElementById('feedback-icon');
+
+            if (userChoice === correctAnswer) {
+                score++;
+                icon.innerText = "✅";
+                showTemporaryFeedback('correct');
+            } else {
+                icon.innerText = "❌";
+                showTemporaryFeedback('wrong');
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    showFinalResult();
+                }
+            }, 1000);
+        }
+
+        function showTemporaryFeedback(type) {
+            const overlay = document.getElementById('feedback-overlay');
+            const icon = document.getElementById('feedback-icon');
+            
+            overlay.style.opacity = "1";
+            icon.style.transform = "scale(1)";
+            
+            setTimeout(() => {
+                overlay.style.opacity = "0";
+                icon.style.transform = "scale(0.5)";
+            }, 800);
+        }
+
+        function showFinalResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('final-score-text').innerText = `${score} / ${questions.length}`;
+            
+            let emoji = "🏆";
+            let feedback = "";
+            
+            if (score === 5) {
+                emoji = "👑";
+                feedback = "Perfetto! Sei un vero esperto di geografia italiana!";
+            } else if (score >= 3) {
+                emoji = "👏";
+                feedback = "Ottimo lavoro! Hai una buona base, ma puoi migliorare.";
+            } else {
+                emoji = "📚";
+                feedback = "Forse dovresti ripassare un po' la cartina... riprova!";
+            }
+            
+            document.getElementById('final-emoji').innerText = emoji;
+            document.getElementById('feedback-text').innerText = feedback;
+        }
+
+        function resetGame() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
